@@ -190,71 +190,127 @@ function render(){
 }
 
 function drawMap(highlight, focus, skidCtx){
-  var L = 64, T = 70, CW = 62, CH = 34, GX = 8, GY = 4;
-  function rackX(i){ return L + i*(CW+GX); }
-  function colY(c){ return T + (c-1)*(CH+GY); }
-  var W = L + 6*(CW+GX) + 4, bottom = colY(9) + CH, H = bottom + 356;
-  var span = 6*(CW+GX) - GX, mid = L + 3*(CW+GX) - GX/2;
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Warehouse rack diagram" font-family="inherit">';
-  s += '<text x="' + mid + '" y="18" text-anchor="middle" font-size="13" fill="#5b6470">\u25b2 North (overstock end)</text>';
-  s += '<rect x="' + L + '" y="28" width="' + span + '" height="26" rx="4" fill="#f0f1f2" stroke="#d9dde2"/>';
-  s += '<text x="' + (L + span/2) + '" y="46" text-anchor="middle" font-size="12" fill="#5b6470">Overstock</text>';
-  RACKS.forEach(function(rk, i){ s += '<text x="' + (rackX(i)+CW/2) + '" y="' + (T-6) + '" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">' + rk + '</text>'; });
-  for (var c = 1; c <= 9; c++) s += '<text x="' + (L-10) + '" y="' + (colY(c)+CH/2+4) + '" text-anchor="end" font-size="12" fill="#8a929c">' + c + '</text>';
-  function cell(loc, x, y, label){
-    var hit = highlight(loc), sel = focus === loc, has = !!LOCATIONS[loc];
-    var fill = sel ? "#1f6feb" : hit ? "#e3eefc" : has ? "#f0f1f2" : "#ffffff";
-    var stroke = (sel || hit) ? "#1f6feb" : "#d9dde2";
+  var W = 480, H = 1004;
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Warehouse floor layout with mezzanine and skids" font-family="inherit">';
+  function box(loc, x, y, w, h, label, o){
+    o = o || {};
+    var hit = o.hit != null ? o.hit : (!!loc && highlight(loc));
+    var sel = o.sel != null ? o.sel : (!!loc && focus === loc);
+    var has = o.has != null ? o.has : !!LOCATIONS[loc];
+    var fill = sel ? "#1f6feb" : hit ? "#e3eefc" : has ? (o.base || "#f0f1f2") : "#ffffff";
+    var stroke = (sel || hit) ? "#1f6feb" : (o.stroke || "#c9cfd6");
     var ink = sel ? "#ffffff" : "#1f2328";
-    return '<g class="bin" data-loc="' + esc(loc) + '"><rect x="' + x + '" y="' + y + '" width="' + CW + '" height="' + CH + '" rx="5" fill="' + fill
-      + '" stroke="' + stroke + '" stroke-width="' + (sel ? 3 : hit ? 2 : 1) + '"' + (has ? '' : ' stroke-dasharray="3 3"') + '/>'
-      + '<text x="' + (x+CW/2) + '" y="' + (y+CH/2+4) + '" text-anchor="middle" font-size="12" fill="' + ink + '" font-weight="' + (hit ? 600 : 400) + '">' + esc(label) + '</text></g>';
+    var fs = o.fs || 12;
+    var lines = String(label).split("\n");
+    var t = "";
+    if (loc) t += '<g class="bin" data-loc="' + esc(loc) + '">';
+    t += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="' + fill
+      + '" stroke="' + stroke + '" stroke-width="' + (sel ? 3 : hit ? 2 : 1) + '"' + (has || o.solid ? '' : ' stroke-dasharray="3 3"') + '/>';
+    var lh = fs + 2, y0 = y + h/2 + fs*0.35 - (lines.length-1)*lh/2;
+    lines.forEach(function(ln, i){
+      t += '<text x="' + (x + w/2) + '" y="' + (y0 + i*lh) + '" text-anchor="middle" font-size="' + fs + '" fill="' + ink + '" font-weight="' + (hit || sel ? 600 : 500) + '">' + esc(ln) + '</text>';
+    });
+    if (loc) t += '</g>';
+    return t;
   }
-  RACKS.forEach(function(rk, i){ COLS[rk].forEach(function(c){ var loc = rk + "-" + c; s += cell(loc, rackX(i), colY(c), loc); }); });
-  s += '<text x="' + mid + '" y="' + (bottom+18) + '" text-anchor="middle" font-size="12" fill="#8a929c">\u25bc South</text>';
-  s += '<text x="' + L + '" y="' + (bottom+44) + '" font-size="12" fill="#5b6470">Other logged areas</text>';
-  OTHER.forEach(function(o, i){ s += cell(o.loc, L + i*(CW+GX), bottom+52, o.label); });
-  s += '<text x="' + L + '" y="' + (bottom+108) + '" font-size="12" fill="#5b6470">Mezzanine (top level)</text>';
-  var MW = (span - 9*4) / 10;
-  MEZZ.forEach(function(loc, i){
-    var x = L + i*(MW+4), y = bottom+116, hit = highlight(loc), sel = focus === loc, has = !!LOCATIONS[loc];
-    var fill = sel ? "#1f6feb" : hit ? "#e3eefc" : has ? "#f0f1f2" : "#ffffff";
-    var stroke = (sel || hit) ? "#1f6feb" : "#d9dde2";
-    var ink = sel ? "#ffffff" : "#1f2328";
-    s += '<g class="bin" data-loc="' + loc + '"><rect x="' + x + '" y="' + y + '" width="' + MW + '" height="' + CH + '" rx="5" fill="' + fill
-      + '" stroke="' + stroke + '" stroke-width="' + (sel ? 3 : hit ? 2 : 1) + '"' + (has ? '' : ' stroke-dasharray="3 3"') + '/>'
-      + '<text x="' + (x+MW/2) + '" y="' + (y+CH/2+4) + '" text-anchor="middle" font-size="11" fill="' + ink + '" font-weight="' + (hit ? 600 : 400) + '">M' + (i+1) + '</text></g>';
+  function txt(x, y, str, o){
+    o = o || {};
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || "start") + '" font-size="' + (o.fs || 12) + '" fill="' + (o.fill || "#5b6470") + '"' + (o.weight ? ' font-weight="' + o.weight + '"' : '') + '>' + str + '</text>';
+  }
+
+  // ---------------- Main floor ----------------
+  s += txt(W/2, 18, "Main floor", {anchor:"middle", fs:14, weight:600, fill:"#1f2328"});
+  s += txt(W/2, 35, "\u25b2 North (overstock end)", {anchor:"middle", fs:11});
+  s += '<rect x="6" y="44" width="' + (W-12) + '" height="524" rx="6" fill="#fcfcfb" stroke="#b8c0c9" stroke-width="1.5"/>';
+
+  // Left wall racks A-N (west wall), top to bottom
+  var WX = 14, WI = 34, WO = 46, pairH = 36, soloH = 27;
+  s += txt(WX + (WI+WO)/2, 60, "WALL RACKS", {anchor:"middle", fs:10, weight:600});
+  var y = 66;
+  function wallCell(code, x, yy, w, h){
+    var skidWall = WALL.indexOf(code) >= 0;
+    if (skidWall) return box(WALL_GROUP, x, yy, w, h, code, {hit: !!skidCtx, sel: focus === WALL_GROUP, has: true, base: "#fbf3dc", stroke: "#d8c48a"});
+    return box(code, x, yy, w, h, code, {has: !!LOCATIONS[code]});
+  }
+  function pair(a, b){ s += wallCell(a, WX, y, WI, pairH); s += wallCell(b, WX+WI, y, WO, pairH); y += pairH; }
+  function solo(a){ s += wallCell(a, WX, y, WI, soloH); y += soloH; }
+  pair("A","B"); solo("C"); solo("D"); pair("E","F"); solo("G"); solo("H"); pair("I","J"); solo("K"); solo("L"); pair("M","N");
+  var wallBottom = y;
+  s += box("TANKS", WX, wallBottom + 6, WI+WO, 78, "Tanks", {fs:12});
+
+  // Numbered bays 1-10
+  var NX = 128, NW = 30, NT = 66, NB = wallBottom;
+  for (var b = 1; b <= 10; b++){
+    var bh = (NB-NT)/10, by = NT + (b-1)*bh;
+    s += box(null, NX, by, NW, bh-2, String(b), {has:false, fs:11});
+  }
+
+  // Overstock + letter racks O-T (columns run north=1 at top to south=9 at bottom)
+  var OX = 196, OR = 392, OT_T = 70, RH = 26, RG = 3;
+  s += box(null, OX, 46, OR-OX, 20, "Overstock", {has:false, fs:11});
+  var racks = ["O","P","Q","R","S","T"], RW = (OR-OX)/6;
+  racks.forEach(function(rk, i){
+    var rx = OX + i*RW;
+    s += txt(rx + RW/2, OT_T - 3 + 0, "", {});
+    COLS[rk].forEach(function(c){
+      var loc = rk + "-" + c, cy = OT_T + (c-1)*(RH+RG);
+      s += box(loc, rx+1.5, cy, RW-3, RH, rk + "-" + c, {fs:10.5});
+    });
   });
-  var mlHit = highlight("MEZZ-LOWER"), mlSel = focus === "MEZZ-LOWER", mlHas = !!LOCATIONS["MEZZ-LOWER"];
-  var mlFill = mlSel ? "#1f6feb" : mlHit ? "#e3eefc" : mlHas ? "#f0f1f2" : "#ffffff";
-  var mlStroke = (mlSel || mlHit) ? "#1f6feb" : "#d9dde2";
-  var mlInk = mlSel ? "#ffffff" : "#1f2328";
-  s += '<g class="bin" data-loc="MEZZ-LOWER"><rect x="' + L + '" y="' + (bottom+158) + '" width="' + span + '" height="' + CH + '" rx="5" fill="' + mlFill
-    + '" stroke="' + mlStroke + '" stroke-width="' + (mlSel ? 3 : mlHit ? 2 : 1) + '"' + (mlHas ? '' : ' stroke-dasharray="3 3"') + '/>'
-    + '<text x="' + (L+span/2) + '" y="' + (bottom+158+CH/2+4) + '" text-anchor="middle" font-size="12" fill="' + mlInk + '" font-weight="' + (mlHit ? 600 : 400) + '">Mezzanine (lower level · open floor)</text></g>';
-  s += '<text x="' + L + '" y="' + (bottom+216) + '" font-size="12" fill="#5b6470">Wall racks ' + esc(WALL_TEXT.replace("Wall racks ", "")) + ' \u00b7 Skids #1\u2013#5 spread through</text>';
-  var WW = (span - 4*GX) / 5;
-  WALL.forEach(function(w, i){
-    var x = L + i*(WW+GX), y = bottom+224, hit = !!skidCtx, sel = focus === WALL_GROUP;
-    var fill = sel ? "#1f6feb" : hit ? "#e3eefc" : "#f0f1f2";
-    var stroke = (sel || hit) ? "#1f6feb" : "#d9dde2";
-    var ink = sel ? "#ffffff" : "#1f2328";
-    s += '<g class="bin" data-loc="' + WALL_GROUP + '"><rect x="' + x + '" y="' + y + '" width="' + WW + '" height="' + CH + '" rx="5" fill="' + fill
-      + '" stroke="' + stroke + '" stroke-width="' + (sel ? 3 : hit ? 2 : 1) + '"/>'
-      + '<text x="' + (x+WW/2) + '" y="' + (y+CH/2+4) + '" text-anchor="middle" font-size="12" fill="' + ink + '" font-weight="' + (hit ? 600 : 400) + '">' + w + '</text></g>';
-  });
-  s += '<text x="' + L + '" y="' + (bottom+280) + '" font-size="12" fill="#5b6470">Skids (inventory sheets) \u00b7 ' + esc(WALL_TEXT) + '</text>';
-  var SW = (span - 4*GX) / 5;
+  var OT_B = OT_T + 9*(RH+RG) - RG;
+
+  // Centre racks (logged areas P1, Q1) as a simple block
+  var CR_T = OT_B + 10;
+  s += '<rect x="' + OX + '" y="' + CR_T + '" width="' + (OR-OX) + '" height="' + (NB - CR_T) + '" rx="4" fill="#f7f6fb" stroke="#d9dde2"/>';
+  s += txt(OX + (OR-OX)/2, CR_T + 14, "Centre racks", {anchor:"middle", fs:10});
+  var half = (OR-OX)/2;
+  s += box("P1", OX+6, CR_T+22, half-9, 32, "P1", {fs:12});
+  s += box("Q1", OX+half+3, CR_T+22, half-9, 32, "Q1", {fs:12});
+
+  // North-east: PVC room, mezzanine upper & lower
+  var EX = 402, EW = 66;
+  s += box(null, EX, 46, EW, 58, "PVC\nroom", {has:false, fs:11});
+  var mezzHit = MEZZ.some(function(m){ return highlight(m); });
+  s += box(null, EX, 110, EW, 66, "Mezzanine\nupper\n(M1\u2013M10)", {hit: mezzHit, has:false, solid:true, fs:10.5, base:"#f0f1f2"});
+  s += box("MEZZ-LOWER", EX, 182, EW, 58, "Mezzanine\nlower", {fs:10.5});
+
+  s += txt(W/2, 556, "\u25bc South", {anchor:"middle", fs:11, fill:"#8a929c"});
+
+  // ---------------- Mezzanine upper & lower level ----------------
+  var MY = 590;
+  s += txt(W/2, MY, "Mezzanine \u00b7 upper & lower level", {anchor:"middle", fs:14, weight:600, fill:"#1f2328"});
+  s += '<rect x="6" y="' + (MY+10) + '" width="' + (W-12) + '" height="262" rx="6" fill="#fcfcfb" stroke="#b8c0c9" stroke-width="1.5"/>';
+  s += txt(W/2, MY + 28, "North wall (top) \u00b7 same wall as Over stock", {anchor:"middle", fs:10.5});
+  var MX = 20, MR = W - 20, MW5 = (MR-MX)/5, MH = 36;
+  var top = ["MEZZ-M2","MEZZ-M3","MEZZ-M4","MEZZ-M5","MEZZ-M6"];
+  var rowT = MY + 36;
+  top.forEach(function(loc, i){ s += box(loc, MX + i*MW5, rowT, MW5, MH, "M" + (i+2), {fs:13}); });
+  s += box("MEZZ-M1", MX, rowT + MH, MW5*0.8, MH, "M1", {fs:13});
+  s += txt(MX + MW5*0.8 + 6, rowT + MH + MH/2 + 4, "tucked beside M2", {fs:10, fill:"#8a929c"});
+  var cT = rowT + MH*2 + 30, CW2 = 130, CX = W/2 - CW2;
+  s += txt(W/2, cT - 6, "Centre row \u00b7 M7 / M8 face M2\u2013M6 \u00b7 M9 / M10 back-to-back", {anchor:"middle", fs:10.5});
+  s += box("MEZZ-M7", CX, cT, CW2, MH, "M7", {fs:13});
+  s += box("MEZZ-M8", CX + CW2, cT, CW2, MH, "M8", {fs:13});
+  s += box("MEZZ-M9", CX, cT + MH, CW2, MH, "M9", {fs:13});
+  s += box("MEZZ-M10", CX + CW2, cT + MH, CW2, MH, "M10", {fs:13});
+  var lT = cT + MH*2 + 12;
+  var mlHit = highlight("MEZZ-LOWER"), mlSel = focus === "MEZZ-LOWER";
+  s += '<g class="bin" data-loc="MEZZ-LOWER"><rect x="' + MX + '" y="' + lT + '" width="' + (MR-MX) + '" height="34" rx="4" fill="' + (mlSel ? "#1f6feb" : mlHit ? "#e3eefc" : "#f0f1f2")
+    + '" stroke="' + ((mlSel || mlHit) ? "#1f6feb" : "#c9cfd6") + '" stroke-width="' + (mlSel ? 3 : mlHit ? 2 : 1) + '" stroke-dasharray="5 3"/>'
+    + '<text x="' + (W/2) + '" y="' + (lT + 21) + '" text-anchor="middle" font-size="12" fill="' + (mlSel ? "#ffffff" : "#1f2328") + '" font-weight="500">Mezzanine lower \u00b7 open floor directly underneath</text></g>';
+
+  // ---------------- Skids ----------------
+  var SY = 876;
+  s += txt(14, SY, "Skids #1\u2013#5 (inventory sheets) \u00b7 spread through " + esc(WALL_TEXT), {fs:12});
+  var span = W - 28, SW = (span - 4*8) / 5;
   SKIDS.forEach(function(loc, i){
-    var x = L + i*(SW+GX), y = bottom+288, hit = highlight(loc) || (state.bin === WALL_GROUP && !q), sel = focus === loc, has = !!LOCATIONS[loc];
-    var fill = sel ? "#1f6feb" : hit ? "#e3eefc" : has ? "#f0f1f2" : "#ffffff";
-    var stroke = (sel || hit) ? "#1f6feb" : "#d9dde2";
-    var ink = sel ? "#ffffff" : "#1f2328";
-    s += '<g class="bin" data-loc="' + loc + '"><rect x="' + x + '" y="' + y + '" width="' + SW + '" height="' + CH + '" rx="5" fill="' + fill
-      + '" stroke="' + stroke + '" stroke-width="' + (sel ? 3 : hit ? 2 : 1) + '"' + (has ? '' : ' stroke-dasharray="3 3"') + '/>'
-      + '<text x="' + (x+SW/2) + '" y="' + (y+CH/2+4) + '" text-anchor="middle" font-size="12" fill="' + ink + '" font-weight="' + (hit ? 600 : 400) + '">Skid #' + (i+1) + '</text></g>';
+    var x = 14 + i*(SW+8), yy = SY + 10, hit = highlight(loc) || (state.bin === WALL_GROUP && !state.q.trim()), sel = focus === loc, has = !!LOCATIONS[loc];
+    s += box(loc, x, yy, SW, 36, "Skid #" + (i+1), {hit: hit, sel: sel, has: has, fs:12});
   });
-  s += '<text x="' + L + '" y="' + (bottom+344) + '" font-size="11" fill="#8a929c">Dashed = no codes logged</text></svg>';
+  s += '<rect x="14" y="' + (SY+60) + '" width="14" height="10" rx="2" fill="#fbf3dc" stroke="#d8c48a"/>';
+  s += txt(34, SY + 69, "Shaded wall racks E, F, G, H & J: Skids #1\u2013#5 are spread through them", {fs:10.5});
+  s += txt(14, SY + 86, "Dashed = no codes logged", {fs:10.5, fill:"#8a929c"});
+  s += '</svg>';
   var map = document.getElementById("map");
   map.innerHTML = s;
   Array.prototype.forEach.call(map.querySelectorAll("g.bin"), function(g){
@@ -262,7 +318,8 @@ function drawMap(highlight, focus, skidCtx){
       var loc = g.getAttribute("data-loc");
       var q = state.q.trim();
       var matched = {}; if (q) search(state.q).forEach(function(r){ matched[r.l] = 1; });
-      if (q && matched[loc]) { state.picked = loc; state.bin = null; }
+      var wallMatch = loc === WALL_GROUP && Object.keys(matched).some(isSkid);
+      if (q && (matched[loc] || wallMatch)) { state.picked = wallMatch ? null : loc; state.bin = wallMatch ? WALL_GROUP : null; if (wallMatch) { state.q = ""; document.getElementById("q").value = ""; } }
       else { state.q = ""; document.getElementById("q").value = ""; state.picked = null; state.bin = loc; }
       render();
     };
