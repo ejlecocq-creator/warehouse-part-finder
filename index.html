@@ -220,7 +220,7 @@ function drawMap(highlight, focus, skidCtx){
 
   // ---------------- Main floor ----------------
   s += txt(W/2, 18, "Main floor", {anchor:"middle", fs:14, weight:600, fill:"#1f2328"});
-  s += txt(W/2, 35, "\u25b2 North (overstock end)", {anchor:"middle", fs:11});
+  s += txt(W/2, 35, "\u25b2 South (overstock end)", {anchor:"middle", fs:11});
   s += '<rect x="6" y="44" width="' + (W-12) + '" height="524" rx="6" fill="#fcfcfb" stroke="#b8c0c9" stroke-width="1.5"/>';
 
   // Left wall racks A-N (west wall), top to bottom
@@ -274,13 +274,13 @@ function drawMap(highlight, focus, skidCtx){
   s += box(null, EX, 110, EW, 66, "Mezzanine\nupper\n(M1\u2013M10)", {hit: mezzHit, has:false, solid:true, fs:10.5, base:"#f0f1f2"});
   s += box("MEZZ-LOWER", EX, 182, EW, 58, "Mezzanine\nlower", {fs:10.5});
 
-  s += txt(W/2, 556, "\u25bc South", {anchor:"middle", fs:11, fill:"#8a929c"});
+  s += txt(W/2, 556, "\u25bc North", {anchor:"middle", fs:11, fill:"#8a929c"});
 
   // ---------------- Mezzanine upper & lower level ----------------
   var MY = 590;
   s += txt(W/2, MY, "Mezzanine \u00b7 upper & lower level", {anchor:"middle", fs:14, weight:600, fill:"#1f2328"});
   s += '<rect x="6" y="' + (MY+10) + '" width="' + (W-12) + '" height="262" rx="6" fill="#fcfcfb" stroke="#b8c0c9" stroke-width="1.5"/>';
-  s += txt(W/2, MY + 28, "North wall (top) \u00b7 same wall as Over stock", {anchor:"middle", fs:10.5});
+  s += txt(W/2, MY + 28, "South wall (top) \u00b7 same wall as Overstock", {anchor:"middle", fs:10.5});
   var MX = 20, MR = W - 20, MW5 = (MR-MX)/5, MH = 36;
   var top = ["MEZZ-M2","MEZZ-M3","MEZZ-M4","MEZZ-M5","MEZZ-M6"];
   var rowT = MY + 36;
